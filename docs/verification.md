@@ -6,6 +6,10 @@
 
 トップ・料金・受付サービスの3ページに料金区分を反映。6ページのHTMLはバイト一致、3ページのmain要素外と既存料金表・初期費用・追加案件単価・CTAは開始時点と一致。CSS・JS・画像、CNAME・robots・sitemapも一致。静的検証で内部参照227件とSEO・GA4設定を確認した。ブラウザ検証は全9ページを5画面幅で実施し、FAQ・モバイルナビ・予約受付料金・個別見積もりを確認する。GA4への通信は遮断する。
 
+- ローカルのChromiumで9ページ×5画面幅の45通りが合格。[作業ブランチのGitHub Actions](https://github.com/aik38/stars-hub-lp/actions/runs/48989275395) でも45通りが合格した。
+- [初回実行](https://github.com/aik38/stars-hub-lp/actions/runs/48988996191) は既存PlaywrightがUbuntu 26.04に対応しておらず、ブラウザのインストール段階で停止。検証用ランナーをUbuntu 24.04に固定した。
+- [main・本番検証](https://github.com/aik38/stars-hub-lp/actions/runs/48989650908) ではローカル配信45通り・本番45通りに合格。1440、1024、768、390、360pxの各幅で本番9ページが合格し、横スクロール・JavaScript例外はなかった。全16対象ファイルの公開内容が実装コミットと一致した。
+
 ## 技術SEO最終最適化（2026年10月7日）
 
 唯一の実行正本：`STARS_HUB_技術SEO最終最適化_厳格版_Work指示_2026-10-07.txt`。

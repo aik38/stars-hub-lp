@@ -1,3 +1,17 @@
+# 本番状態（2026年12月12日・料金区分改定）
+
+本番は [トップ](https://killerword.info/)、[料金](https://killerword.info/pricing/)、[予約受付・カスタマーサポート](https://killerword.info/contact-center/) に改定後の案内を公開しています。
+
+予約受付は月50案件まで165,000円、100案件まで297,000円、150案件〜440,000円〜。初期導入費11,000円（通常33,000円）、規定件数を超える場合は1案件1,650円で、いずれも税込です。予約成立件数で数え、予約に至らない問い合わせは0案件です。独立した問い合わせ・カスタマーサポートは個別見積もりで、予約受付と併用できます。
+
+- 開始時main `5331e2cb0fe15f81e77b957a1487a2f020ed22ad` を `backup/pre-pricing-hybrid-20261212` に保全。
+- [PR #1](https://github.com/aik38/stars-hub-lp/pull/1) を main `04e47ac3cede92fad6f2ac426f4fb546d4036fa5` にマージ。[GitHub Pages公開](https://github.com/aik38/stars-hub-lp/actions/runs/48989649670) のbuild・deployは成功。
+- 指定3ページは公開URLのHTTP 200と改定原稿を確認。全9ページおよび対象アセット・公開設定の計16ファイルは、公開済みファイルとコミットのSHA-256が一致。
+
+[main・本番検証](https://github.com/aik38/stars-hub-lp/actions/runs/48989650908) は成功。1440、1024、768、390、360pxで各9ページ、合計45通りが本番で合格しました。料金表・長文の折り返し、横スクロールの有無、CTA、FAQ、モバイルナビ、JavaScript例外を確認し、内部参照227件は静的検証に合格しました。検証時のGA4への通信は遮断しています。
+
+---
+
 # 本番状態（2026年10月7日・技術SEO）
 
 本番URL： https://killerword.info/
