@@ -1,5 +1,11 @@
 # 実装・本番検証記録
 
+## 一般企業向け原稿改定（2026年12月13日）
+
+開始時main `be9126c9adfc6bc7baf50fd787b0321fede30e50` を `backup/pre-general-business-copy-20261213` に保全。公開6ページの本文のみを改定し、HTML構造・属性、メタ情報、料金、30事例の数値、共通アセットを照合した。内部参照227件と業種固有語の残存検査は合格。
+
+[作業ブランチの検証](https://github.com/aik38/stars-hub-lp/actions/runs/48992368664) は全9ページ×5画面幅の45通りが合格。本番URLを対象とした表示検証は [main・本番検証](https://github.com/aik38/stars-hub-lp/actions/runs/48992684006) を参照。最終的な公開状況は [production-status](production-status.md) を参照。
+
 ## 料金区分改定（2026年12月12日）
 
 比較基準は開始時main `5331e2cb0fe15f81e77b957a1487a2f020ed22ad`。保全ブランチは `backup/pre-pricing-hybrid-20261212`、作業ブランチは `work/pricing-hybrid-20261212`。

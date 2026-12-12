@@ -1,3 +1,11 @@
+# 本番状態（2026年12月13日・一般企業向け原稿改定）
+
+トップ、予約受付サービス、事例、料金、集客支援・リスク対策、お問い合わせの本文を改定。トップには利用シーンを掲載し、事例は業態名を必要に応じて伏せた。予約受付の3区分、個別見積もり、周辺サービス料金、30事例の実績値を維持。
+
+[PR #2](https://github.com/aik38/stars-hub-lp/pull/2) を main `e399143b429b6f2e47c66459215d001aeb129815` にマージ。[GitHub Pages](https://github.com/aik38/stars-hub-lp/actions/runs/48992683205) のbuild・deployは成功。公開9ページのHTTP 200と、点検した業態名・媒体名・業界用語が公開HTMLに残っていないことを確認。対象16ファイルは公開コミットとSHA-256で一致した。
+
+---
+
 # 本番状態（2026年12月12日・料金区分改定）
 
 本番は [トップ](https://killerword.info/)、[料金](https://killerword.info/pricing/)、[予約受付・カスタマーサポート](https://killerword.info/contact-center/) に改定後の案内を公開しています。
