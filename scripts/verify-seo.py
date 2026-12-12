@@ -51,8 +51,11 @@ class SEOPage(HTMLParser):
 
 parser = ArgumentParser()
 parser.add_argument('--baseline-ref')
-# Only these pages may have pricing copy changes inside <main>.
-pricing_copy_pages = {'index.html', 'pricing/index.html', 'contact-center/index.html'}
+# Only these pages may have general-audience copy changes inside <main>.
+copy_pages = {
+    'index.html', 'contact-center/index.html', 'cases/index.html',
+    'pricing/index.html', 'reputation/index.html', 'contact/index.html',
+}
 args = parser.parse_args()
 types = []
 preserved = []
@@ -134,15 +137,25 @@ for route in routes + ['404.html']:
 
     if args.baseline_ref:
         before = subprocess.check_output(['git', 'show', args.baseline_ref + ':' + filename], cwd=root, text=True)
-        if filename in pricing_copy_pages:
+        if filename in copy_pages:
             main_pattern = r'<main\b[^>]*>.*?</main>'
             assert re.sub(main_pattern, '', content, count=1, flags=re.S) == re.sub(
                 main_pattern, '', before, count=1, flags=re.S
             ), f'{route}: HTML outside main changed'
+            assert page.tags == SEOPage(before).tags, f'{route}: HTML structure or attributes changed'
+            currency = r'[0-9][0-9,]*円〜?'
+            assert re.findall(currency, content) == re.findall(currency, before), f'{route}: advertised amounts changed'
+            if route == 'cases/':
+                case_pattern = r'<article class="case-item">.*?</article>'
+                def case_numbers(html):
+                    return [
+                        re.findall(r'[0-9]+(?:\.[0-9]+)?|複数店舗', item)
+                        for item in re.findall(case_pattern, html, re.S)
+                    ]
+                assert case_numbers(content) == case_numbers(before), f'{route}: case measurements changed'
             preserved_blocks = {
                 'reservation table': r'<table class="price-table" aria-label="予約受付の月間案件数別料金">.*?</table>',
                 'fee notes': r'<div class="price-notes">.*?</div>\s*</div>',
-                'final CTA': r'<section class="final-cta">.*?</section>',
             }
             for label, pattern in preserved_blocks.items():
                 assert re.findall(pattern, content, re.S) == re.findall(pattern, before, re.S), f'{route}: {label} changed'
@@ -171,4 +184,4 @@ if args.baseline_ref:
     assert current_assets == sorted(assets), 'Asset list changed'
     for filename in assets + ['robots.txt', 'sitemap.xml', 'CNAME']:
         assert (root / filename).read_bytes() == subprocess.check_output(['git', 'show', args.baseline_ref + ':' + filename], cwd=root), f'{filename}: preserved asset changed'
-print(json.dumps({'result': 'PASS', 'publicPages': 8, 'canonical': 9, 'sitemapURLs': 8, '404Noindex': True, 'jsonld': {kind: types.count(kind) for kind in ['WebSite', 'Organization', 'BreadcrumbList']}, 'baseline': args.baseline_ref, 'unchangedHTML': len(preserved), 'pricingCopyPages': sorted(pricing_copy_pages) if args.baseline_ref else [], 'unchangedAssets': len(assets)}, ensure_ascii=False))
+print(json.dumps({'result': 'PASS', 'publicPages': 8, 'canonical': 9, 'sitemapURLs': 8, '404Noindex': True, 'jsonld': {kind: types.count(kind) for kind in ['WebSite', 'Organization', 'BreadcrumbList']}, 'baseline': args.baseline_ref, 'unchangedHTML': len(preserved), 'copyPages': sorted(copy_pages) if args.baseline_ref else [], 'unchangedAssets': len(assets)}, ensure_ascii=False))

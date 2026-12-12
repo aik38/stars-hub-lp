@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 const base = process.env.SITE_BASE_URL || 'http://127.0.0.1:8000/';
 const baseline = process.env.SITE_BASELINE_URL;
 const routes = ['', 'contact-center/', 'cases/', 'pricing/', 'reputation/', 'contact/', 'privacy/', 'legal/', '404.html'];
-const pricingCopyRoutes = new Set(['', 'pricing/', 'contact-center/']);
+const copyRoutes = new Set(['', 'contact-center/', 'cases/', 'pricing/', 'reputation/', 'contact/']);
 const widths = [1440, 1024, 768, 390, 360];
 const output = process.env.VERIFICATION_OUTPUT || 'verification-output';
 await fs.mkdir(output, { recursive: true });
@@ -121,7 +121,7 @@ try {
         await baselinePage.goto(new URL(route, baseline).href, { waitUntil: 'networkidle' });
         await baselinePage.evaluate(() => document.fonts.ready);
         const beforeText = await baselinePage.evaluate(() => document.body.innerText);
-        if (!pricingCopyRoutes.has(route)) {
+        if (!copyRoutes.has(route)) {
           checks.visibleTextUnchanged = beforeText === record.bodyText;
         }
         record.bodyTextSHA256 = createHash('sha256').update(record.bodyText).digest('hex');
