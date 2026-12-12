@@ -24,10 +24,19 @@ class Page(HTMLParser):
             url = attrs.get('href') or attrs.get('src')
             if url: self.links.append(url)
 
+industry_specific_copy = re.compile(
+    r'ナイトワーク|デリヘル|ホテヘル|ファッションヘルス|ソープ|風俗|アロマエステ|メンズエステ|'
+    r'キャバクラ|ガールズバー|ホストクラブ|シティヘブン|ぴゅあらば|駅ちか|バニラ|R-30|'
+    r'キャスト|在籍者|源氏名|写メ日記',
+    re.I,
+)
+
 pages = {}
 for route in routes:
     filename = root / (route + 'index.html' if route.endswith('/') or not route else route)
     content = filename.read_text()
+    old_copy = industry_specific_copy.search(content)
+    assert old_copy is None, f'{route}: industry-specific copy {old_copy.group(0) if old_copy else ""}'
     p = Page(content)
     assert p.headings == 1, f'{route}: h1'
     assert len(p.ids) == len(set(p.ids)), f'{route}: duplicate IDs'
