@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 const base = process.env.SITE_BASE_URL || 'http://127.0.0.1:8000/';
 const baseline = process.env.SITE_BASELINE_URL;
 const routes = ['', 'contact-center/', 'cases/', 'pricing/', 'reputation/', 'contact/', 'privacy/', 'legal/', '404.html'];
+const pricingCopyRoutes = new Set(['', 'pricing/', 'contact-center/']);
 const widths = [1440, 1024, 768, 390, 360];
 const output = process.env.VERIFICATION_OUTPUT || 'verification-output';
 await fs.mkdir(output, { recursive: true });
@@ -37,6 +38,8 @@ try {
         const targets = [...document.querySelectorAll('.button,.menu-toggle,.footer-nav a,.site-nav a,.faq-question,.case-index a,.section-index a')].filter(visible);
         const additional = document.querySelector('.price-additional p');
         const initial = document.querySelector('.price-notes > div:first-child p');
+        const text = selector => document.querySelector(selector)?.innerText.trim();
+        const reservationTable = document.querySelector('table[aria-label="予約受付の月間案件数別料金"]');
         const fees = [...document.querySelectorAll('.service-fees')].map(list => ({
           label: list.getAttribute('aria-label'),
           rows: [...list.children].map(row => [row.querySelector('dt').textContent.trim(), row.querySelector('dd').textContent.trim()])
@@ -48,6 +51,14 @@ try {
           lang: document.documentElement.lang,
           landmarks: ['header', 'main', 'nav', 'footer'].map(tag => document.querySelectorAll(tag).length),
           pricing: {
+            reservationRows: [...(reservationTable?.tBodies[0].rows || [])].map(row => [
+              row.cells[0].innerText.trim(), row.querySelector('strong').innerText.trim()
+            ]),
+            initial: initial?.textContent.trim(),
+            homeScope: text('#reservation-pricing-scope'),
+            quote: text('#customer-support-pricing'),
+            combined: text('#combined-pricing'),
+            serviceScope: text('#service-pricing-scope'),
             additional: additional?.textContent.trim(),
             additionalSize: additional && parseFloat(getComputedStyle(additional).fontSize),
             additionalColor: additional && getComputedStyle(additional).color,
@@ -110,16 +121,36 @@ try {
         await baselinePage.goto(new URL(route, baseline).href, { waitUntil: 'networkidle' });
         await baselinePage.evaluate(() => document.fonts.ready);
         const beforeText = await baselinePage.evaluate(() => document.body.innerText);
-        checks.visibleTextUnchanged = beforeText === record.bodyText;
+        if (!pricingCopyRoutes.has(route)) {
+          checks.visibleTextUnchanged = beforeText === record.bodyText;
+        }
         record.bodyTextSHA256 = createHash('sha256').update(record.bodyText).digest('hex');
         record.baselineTextSHA256 = createHash('sha256').update(beforeText).digest('hex');
       }
       delete record.bodyText;
       if (route === '' || route === 'pricing/') {
+        checks.reservationRates = JSON.stringify(record.pricing.reservationRows) === JSON.stringify([
+          ['50案件まで', '165,000円'], ['100案件まで', '297,000円'], ['150案件〜', '440,000円〜']
+        ]) && record.pricing.initial === '11,000円通常 33,000円' &&
+          record.pricing.headings.includes('予約受付専用の料金');
         checks.additionalFee = record.pricing.additional === '規定件数を超える場合：1案件 1,650円（税込）';
         checks.feeHierarchy = record.pricing.additionalSize < record.pricing.initialSize && record.pricing.additionalColor === 'rgb(75, 81, 88)';
       }
+      if (route === '') {
+        checks.separateQuote = record.pricing.homeScope.includes('予約受付専用') &&
+          record.pricing.homeScope.includes('独立した業務') && record.pricing.homeScope.includes('個別にお見積もり');
+      }
+      if (route === 'contact-center/') {
+        checks.separateQuote = record.pricing.serviceScope.includes('予約受付業務の一部') &&
+          record.pricing.serviceScope.includes('独立した') && record.pricing.serviceScope.includes('個別にお見積もり');
+      }
       if (route === 'pricing/') {
+        checks.separateQuote = record.pricing.quote.includes('業務内容に合わせた個別お見積もり') &&
+          record.pricing.quote.includes('予約に至らない問い合わせは0案件') &&
+          record.pricing.quote.includes('独立した一般問い合わせ窓口') &&
+          record.pricing.combined.includes('予約受付には既存の料金体系を適用し') &&
+          record.pricing.combined.includes('個別にお見積もり') &&
+          !/\d[\d,]*\s*円/.test(record.pricing.quote + record.pricing.combined);
         const expected = [
           ['媒体・求人コンテンツ制作', '10件 26,000円〜'], ['プロフィール文章作成', '7,000円〜'], ['クチコミスターズ', 'サービス・料金を見る→'],
           ['掲示板対策', '初回100件 8,000円〜'], ['投稿モニタリング', '料金は内容に応じてご案内']

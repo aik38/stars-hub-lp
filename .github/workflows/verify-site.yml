@@ -13,10 +13,10 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SEO_BASELINE_REF: cc9946e0af57222f80edeb082c5f1ea84ae59dfd
+      SEO_BASELINE_REF: 5331e2cb0fe15f81e77b957a1487a2f020ed22ad
       SITE_BASELINE_URL: http://127.0.0.1:8001/
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Check static page and link integrity
         run: python scripts/verify-static.py
-      - name: Check technical SEO and unchanged content
+      - name: Check technical SEO and permitted pricing changes
         run: |
           git fetch --no-tags --depth=1 origin "$SEO_BASELINE_REF"
           python scripts/verify-seo.py --baseline-ref "$SEO_BASELINE_REF"
