@@ -57,6 +57,27 @@ for route in ['index.html', 'pricing/index.html']:
     content = (root/route).read_text()
     for price in ['165,000円', '297,000円', '440,000円〜', '11,000円', '33,000円', '1案件 1,650円（税込）']:
         assert price in content, f'{route}: price {price}'
+    assert '予約受付専用の料金</h2>' in content, f'{route}: reservation-only pricing'
+    assert '予約に至らない問い合わせは0案件' in content, f'{route}: zero-count rule'
+    quote_faq = 'faq-answer-9' if route == 'index.html' else 'pricing-a-6'
+    answer = re.search(rf'<div class="faq-answer" id="{quote_faq}"[^>]*>(.*?)</div>', content, re.S).group(1)
+    assert '個別にお見積もり' in answer, f'{route}: quote FAQ'
+
+pricing = (root/'pricing/index.html').read_text()
+for section_id in ['customer-support-pricing', 'combined-pricing']:
+    section = re.search(rf'<section[^>]*id="{section_id}"[^>]*>(.*?)</section>', pricing, re.S).group(1)
+    assert '個別にお見積もり' in section and '独立した' in section, f'{section_id}: separate quotation'
+    assert not re.search(r'(?:[0-9０-９][0-9０-９,，.．]*\s*円|[¥￥]\s*[0-9０-９])', section), f'{section_id}: fixed price'
+    if section_id == 'customer-support-pricing':
+        assert '<strong>業務内容に合わせた個別お見積もり</strong>' in section
+        assert re.findall(r'<th scope="row">(.*?)</th>', section) == ['月間対応件数', '対応窓口', '対応時間', '業務範囲', '運用環境']
+        assert re.findall(r'<li>(.*?)</li>', section) == ['電話', 'SMS', 'LINE', '集客サイト', 'Web', 'メール']
+    else:
+        assert '予約受付には既存の料金体系を適用し' in section
+
+service = (root/'contact-center/index.html').read_text()
+scope = re.search(r'<p id="service-pricing-scope">(.*?)</p>', service).group(1)
+assert '予約受付業務の一部' in scope and '独立した' in scope and '個別にお見積もり' in scope
 reputation = (root/'reputation/index.html').read_text()
 for price in ['26,000円', '50,000円', '120,000円', '230,000円', '7,000円', '10,000円', '8,000円', '27,000円', '42,000円', '78,000円']:
     assert price in reputation, f'reputation: price {price}'

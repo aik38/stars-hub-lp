@@ -51,6 +51,8 @@ class SEOPage(HTMLParser):
 
 parser = ArgumentParser()
 parser.add_argument('--baseline-ref')
+# Only these pages may have pricing copy changes inside <main>.
+pricing_copy_pages = {'index.html', 'pricing/index.html', 'contact-center/index.html'}
 args = parser.parse_args()
 types = []
 preserved = []
@@ -132,11 +134,27 @@ for route in routes + ['404.html']:
 
     if args.baseline_ref:
         before = subprocess.check_output(['git', 'show', args.baseline_ref + ':' + filename], cwd=root, text=True)
-        # Removing only the newly inserted head data must recover the exact file.
-        without_jsonld = re.sub(r'\n<script type="application/ld\+json">\n.*?\n</script>\n', '', content, flags=re.S)
-        assert without_jsonld == before, f'{route}: non-JSON-LD HTML changed'
-        assert re.search(r'<body\b.*</body>', content, re.S).group() == re.search(r'<body\b.*</body>', before, re.S).group(), f'{route}: body changed'
-        preserved.append(filename)
+        if filename in pricing_copy_pages:
+            main_pattern = r'<main\b[^>]*>.*?</main>'
+            assert re.sub(main_pattern, '', content, count=1, flags=re.S) == re.sub(
+                main_pattern, '', before, count=1, flags=re.S
+            ), f'{route}: HTML outside main changed'
+            preserved_blocks = {
+                'reservation table': r'<table class="price-table" aria-label="予約受付の月間案件数別料金">.*?</table>',
+                'fee notes': r'<div class="price-notes">.*?</div>\s*</div>',
+                'final CTA': r'<section class="final-cta">.*?</section>',
+            }
+            for label, pattern in preserved_blocks.items():
+                assert re.findall(pattern, content, re.S) == re.findall(pattern, before, re.S), f'{route}: {label} changed'
+            if route == 'pricing/':
+                for section_id in ['case', 'support-pricing']:
+                    pattern = rf'<section\b[^>]*id="{section_id}".*?</section>'
+                    assert re.search(pattern, content, re.S).group() == re.search(
+                        pattern, before, re.S
+                    ).group(), f'{route}: {section_id} changed'
+        else:
+            assert content == before, f'{route}: HTML changed'
+            preserved.append(filename)
 
 xml = ET.parse(root / 'sitemap.xml')
 namespace = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
@@ -149,6 +167,8 @@ assert (root / 'CNAME').read_text().strip() == 'killerword.info'
 assets = []
 if args.baseline_ref:
     assets = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', args.baseline_ref, 'assets/'], cwd=root, text=True).splitlines()
+    current_assets = sorted(str(file.relative_to(root)) for file in (root / 'assets').rglob('*') if file.is_file())
+    assert current_assets == sorted(assets), 'Asset list changed'
     for filename in assets + ['robots.txt', 'sitemap.xml', 'CNAME']:
         assert (root / filename).read_bytes() == subprocess.check_output(['git', 'show', args.baseline_ref + ':' + filename], cwd=root), f'{filename}: preserved asset changed'
-print(json.dumps({'result': 'PASS', 'publicPages': 8, 'canonical': 9, 'sitemapURLs': 8, '404Noindex': True, 'jsonld': {kind: types.count(kind) for kind in ['WebSite', 'Organization', 'BreadcrumbList']}, 'baseline': args.baseline_ref, 'unchangedHTMLOutsideJSONLD': len(preserved), 'unchangedAssets': len(assets)}, ensure_ascii=False))
+print(json.dumps({'result': 'PASS', 'publicPages': 8, 'canonical': 9, 'sitemapURLs': 8, '404Noindex': True, 'jsonld': {kind: types.count(kind) for kind in ['WebSite', 'Organization', 'BreadcrumbList']}, 'baseline': args.baseline_ref, 'unchangedHTML': len(preserved), 'pricingCopyPages': sorted(pricing_copy_pages) if args.baseline_ref else [], 'unchangedAssets': len(assets)}, ensure_ascii=False))
