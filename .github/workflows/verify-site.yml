@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       SEO_BASELINE_REF: 5331e2cb0fe15f81e77b957a1487a2f020ed22ad
